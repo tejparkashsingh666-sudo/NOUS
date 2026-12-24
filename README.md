@@ -18,6 +18,7 @@ Open `http://localhost:8080` in Chrome, then menu → *Add to Home screen* / *In
 - Claims labelled user-verified / assumption / hypothesis / opinion / unknown, with provenance.
 - Disagreements preserved; possible-conflict check across your input and past questions.
 - Memory: search, relevance/newest/oldest, delete, export, merge-import (2 MB, 200 records).
+- Your own statements are labelled; add claims that support or challenge others; download a Markdown report.
 - Fixed foundational identity, separate editable evolving layer.
 
 ## Tests
@@ -26,7 +27,7 @@ Open `http://localhost:8080` in Chrome, then menu → *Add to Home screen* / *In
 ## Limitations
 - Node text is templated: it wraps your question and does not analyse its subject.
 - The three role tensions are written into the templates.
-- Classification and conflict detection are English keyword heuristics. They miss paraphrases, antonyms and many negations.
+- Classification and conflict detection are English keyword heuristics. They miss paraphrases, most antonyms and many negations.
 - "User-marked verified" records your assertion and source; NOUS does not check it.
 - "Accumulated notes" are typed by you; nothing is learned automatically.
 - Re-running an archived question shows the saved analysis.

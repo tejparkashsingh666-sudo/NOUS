@@ -4,7 +4,9 @@ import { readFileSync, existsSync } from 'node:fs';
 import { NODES } from '../src/core/nodes.js';
 import { deliberate, synthesize } from '../src/core/pipeline.js';
 import { classify } from '../src/core/epistemic.js';
-import { conflicts, inputConflicts } from '../src/core/contradiction.js';
+import { inputClaims } from '../src/core/pipeline.js';
+import { report } from '../src/core/report.js';
+import { conflicts, inputConflicts, disagreements } from '../src/core/contradiction.js';
 import { search, merge, cleanRecord } from '../src/core/memory.js';
 import { FOUNDATION, revise, cleanEvolving } from '../src/core/identity.js';
 import { load, save, exportArchive, importArchive, KEY, OLD_KEY } from '../src/core/store.js';
@@ -86,5 +88,21 @@ test('manifest and service worker asset paths exist', () => {
   for (const icon of manifest.icons) assert.ok(existsSync(icon.src));
   const sw = readFileSync('sw.js', 'utf8');
   for (const path of sw.match(/'\.\/[\w./-]+\.\w+'/g)) assert.ok(existsSync(path.slice(1, -1)), path);
-  for (const n of ['text', 'epistemic', 'nodes', 'contradiction', 'pipeline', 'memory', 'identity', 'store']) assert.ok(sw.includes(`'${n}'`) && existsSync(`src/core/${n}.js`));
+  for (const n of ['text', 'epistemic', 'nodes', 'contradiction', 'pipeline', 'memory', 'identity', 'store', 'report']) assert.ok(sw.includes(`'${n}'`) && existsSync(`src/core/${n}.js`));
+});
+
+test('antonyms count as possible conflicts', () => {
+  assert.ok(conflicts('The bridge is safe.', 'The bridge is unsafe.'));
+  assert.ok(!conflicts('The bridge is not unsafe.', 'The bridge is safe.'));
+});
+test('input statements, user challenges and report', async () => {
+  const claims = inputClaims('I think tea is good. Is it?');
+  assert.equal(claims.length, 1);
+  assert.equal(claims[0].classification, 'opinion');
+  const record = cleanRecord({ question: 'q', createdAt: '2026-01-01', claims: [...claims,
+    { id: 'user-1', node: 'you', text: 'Tea stains <teeth>', classification: 'hypothesis', relation: { type: 'contradicts', to: claims[0].id } }] });
+  assert.equal(disagreements(record).length, 1);
+  assert.match(report(record), /your challenge/);
+  assert.ok(!report(record).includes('<teeth>'));
+  assert.equal(disagreements({ ...record, claims: record.claims.slice(1) }).length, 0);
 });

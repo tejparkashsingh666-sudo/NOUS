@@ -1,7 +1,9 @@
 import { NODES } from './core/nodes.js';
-import { deliberate } from './core/pipeline.js';
+import { deliberate, inputClaims } from './core/pipeline.js';
+import { disagreements } from './core/contradiction.js';
+import { report } from './core/report.js';
 import { normalize } from './core/text.js';
-import { LABELS } from './core/epistemic.js';
+import { CLASSES, LABELS } from './core/epistemic.js';
 import { LIMITS, merge, search, chronological, cleanRecord } from './core/memory.js';
 import { FOUNDATION, revise } from './core/identity.js';
 import { load, save, exportArchive, importArchive } from './core/store.js';
@@ -15,27 +17,43 @@ let openId = null;
 
 const say = msg => { $('error').textContent = msg; };
 const commit = () => { const err = save(storage, state); if (err) say(err); };
-const nameOf = id => NODES.find(n => n.id === id)?.name || id;
+const nameOf = id => id === 'you' ? 'You' : NODES.find(n => n.id === id)?.name || id;
 
 const card = (node, i, body = '', status = 'STANDBY') =>
   `<article class="node-card${body ? ' complete' : ''}"><span class="node-index">0${i + 1}</span><h3>${esc(node.name)}</h3><p>${esc(node.role)}</p><span class="node-state">${status}</span>${body}</article>`;
 
-const claimHtml = (c, all) => `<li><b>${esc(c.text)}</b><span class="tag ${esc(c.classification)}">${LABELS[c.classification]}</span>
-<details><summary>Provenance</summary><p>Origin: ${esc(nameOf(c.node))} (simulated)<br>Reasoning: ${esc(c.reasoning)}<br>
-Disagrees with: ${esc(c.conflictsWith.map(id => nameOf(all.find(x => x.id === id)?.node || id)).join(', ') || 'none detected')}${c.source ? `<br>Your source (not checked by NOUS): ${esc(c.source)}` : ''}</p>
-<button class="text-btn" data-verify="${esc(c.id)}">${c.source ? 'Remove verified mark' : 'Mark verified with a source'}</button></details></li>`;
+function claimHtml(c, record) {
+  const all = record.claims;
+  const against = disagreements(record).filter(d => d.claimIds?.includes(c.id)).flatMap(d => d.claimIds.filter(id => id !== c.id));
+  const ids = [...new Set([...c.conflictsWith, ...against])];
+  const target = c.relation && all.find(t => t.id === c.relation.to);
+  return `<li><b>${esc(c.text)}</b><span class="tag ${esc(c.classification)}">${LABELS[c.classification]}</span>
+<details><summary>Provenance</summary><p>Origin: ${esc(nameOf(c.node))}${c.node === 'you' ? '' : ' (simulated)'}<br>Reasoning: ${esc(c.reasoning)}<br>
+Disagrees with: ${esc(ids.map(id => { const o = all.find(x => x.id === id); return o ? `${nameOf(o.node)}: ${o.text}` : id; }).join('; ') || 'none detected')}
+${target ? `<br>You say it ${esc(c.relation.type)}: ${esc(target.text)}` : ''}${c.source ? `<br>Your source (not checked by NOUS): ${esc(c.source)}` : ''}</p>
+<button class="text-btn" data-verify="${esc(c.id)}">${c.source ? 'Remove verified mark' : 'Mark verified with a source'}</button>
+${c.id.startsWith('user-') ? `<button class="text-btn danger-text" data-remove="${esc(c.id)}">Remove claim</button>` : ''}</details></li>`;
+}
+
+function renderYours(record) {
+  $('yours').classList.toggle('hidden', !record);
+  if (!record) return;
+  $('yourClaims').innerHTML = record.claims.filter(c => c.node === 'you').map(c => claimHtml(c, record)).join('') || '<li>No statements yet. Add one below.</li>';
+  $('claimTarget').innerHTML = record.claims.map(c => `<option value="${esc(c.id)}">${esc(`${nameOf(c.node)}: ${c.text.slice(0, 70)}`)}</option>`).join('');
+}
 
 function show(record) {
   openId = record?.id ?? null;
   $('synthesis').classList.toggle('hidden', !record);
   $('nodes').innerHTML = NODES.map((n, i) => {
     const claims = record?.claims.filter(c => c.node === n.id) || [];
-    return claims.length ? card(n, i, `<div class="output"><ul>${claims.map(c => claimHtml(c, record.claims)).join('')}</ul></div>`, 'SIMULATED OUTPUT') : card(n, i);
+    return claims.length ? card(n, i, `<div class="output"><ul>${claims.map(c => claimHtml(c, record)).join('')}</ul></div>`, 'SIMULATED OUTPUT') : card(n, i);
   }).join('');
+  renderYours(record);
   if (!record) return;
   const list = items => items.map(x => `<li>${x}</li>`).join('') || '<li>None detected. This does not mean none exist.</li>';
   $('synthesisBody').innerHTML = `<div class="synthesis-box"><p class="synthesis-summary">${esc(record.question)}</p>
-<div class="synthesis-columns"><section><h4>OPEN DISAGREEMENTS</h4><ul>${list(record.contradictions.map(c => `<b>${esc(c.type)}</b><br>A: ${esc(c.a)}<br>B: ${esc(c.b)}<br><small>${esc(c.explanation)}</small>`))}</ul></section>
+<div class="synthesis-columns"><section><h4>OPEN DISAGREEMENTS</h4><ul>${list(disagreements(record).map(c => `<b>${esc(c.type)}</b><br>A: ${esc(c.a)}<br>B: ${esc(c.b)}<br><small>${esc(c.explanation)}</small>`))}</ul></section>
 <section><h4>UNKNOWNS</h4><ul>${list(record.claims.filter(c => c.classification === 'unknown').map(c => esc(c.text)))}</ul></section></div>
 <p class="caveat">Simulated perspectives are not independent authorities. Labels and conflict checks are heuristics, not verification.${record.claims.length ? '' : ' This 0.2 record has no provenance; run the question again.'}</p></div>`;
 }
@@ -67,7 +85,7 @@ async function run() {
     if (found?.claims.length) { show(found); return say('Already archived: showing the saved analysis.'); }
     const { outputs, synthesis } = await deliberate(question, state.memories);
     const record = cleanRecord({ id: found ? found.id : crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, question,
-      createdAt: new Date().toISOString(), claims: outputs.flatMap(o => o.claims), contradictions: synthesis.contradictions });
+      createdAt: new Date().toISOString(), claims: [...outputs.flatMap(o => o.claims), ...inputClaims(question)], contradictions: synthesis.contradictions });
     state.memories = merge([record], state.memories.filter(m => m.id !== record.id));
     show(record); commit(); renderMemory();
   } catch (e) { say(`Analysis failed: ${e.message}`); }
@@ -85,25 +103,45 @@ $('memoryList').onclick = e => {
     commit(); renderMemory();
   } else if (open) { show(state.memories.find(m => m.id === open.dataset.open)); $('nodes').scrollIntoView({ behavior: 'smooth' }); }
 };
-$('nodes').onclick = e => {
-  const button = e.target.closest('[data-verify]');
-  if (!button) return;
-  const record = state.memories.find(m => m.id === openId);
-  const claim = record?.claims.find(c => c.id === button.dataset.verify);
-  if (!claim) return;
-  if (claim.source) { claim.classification = claim.original; delete claim.source; delete claim.original; }
-  else {
-    const source = prompt('What source or check verifies this claim? NOUS will not validate it.')?.trim();
-    if (!source) return;
-    Object.assign(claim, { original: claim.classification, classification: 'verified', source: source.slice(0, 500) });
+const current = () => state.memories.find(m => m.id === openId);
+function onClaim(e) {
+  const button = e.target.closest('[data-verify], [data-remove]');
+  const record = current();
+  if (!button || !record) return;
+  if (button.dataset.remove) {
+    if (!confirm('Remove this claim?')) return;
+    record.claims = record.claims.filter(c => c.id !== button.dataset.remove);
+  } else {
+    const claim = record.claims.find(c => c.id === button.dataset.verify);
+    if (!claim) return;
+    if (claim.source) { claim.classification = claim.original; delete claim.source; delete claim.original; }
+    else {
+      const source = prompt('What source or check verifies this claim? NOUS will not validate it.')?.trim();
+      if (!source) return;
+      Object.assign(claim, { original: claim.classification, classification: 'verified', source: source.slice(0, 500) });
+    }
   }
   commit(); show(record);
+}
+$('nodes').onclick = $('yours').onclick = onClaim;
+$('claimClass').innerHTML = CLASSES.filter(c => c !== 'verified').map(c => `<option value="${c}">${LABELS[c]}</option>`).join('');
+$('addClaim').onclick = () => {
+  const record = current(), text = $('claimText').value.trim();
+  if (!record || !text) return;
+  if (record.claims.length >= LIMITS.claims) return say('This record has reached its claim limit.');
+  const type = $('claimRelation').value;
+  record.claims.push({ id: `user-${Date.now().toString(36)}`, node: 'you', text: text.slice(0, 500), reasoning: 'Added by you.',
+    classification: $('claimClass').value, conflictsWith: [], ...(type && { relation: { type, to: $('claimTarget').value } }) });
+  $('claimText').value = '';
+  commit(); show(record);
 };
-$('exportBtn').onclick = () => {
-  const url = URL.createObjectURL(new Blob([exportArchive(state)], { type: 'application/json' }));
-  Object.assign(document.createElement('a'), { href: url, download: 'nous-memory-archive.json' }).click();
+const download = (name, text, type) => {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
+$('reportBtn').onclick = () => { const r = current(); if (r) download('nous-report.md', report(r), 'text/markdown'); };
+$('exportBtn').onclick = () => download('nous-memory-archive.json', exportArchive(state), 'application/json');
 $('importBtn').onclick = () => $('importFile').click();
 $('importFile').onchange = async e => {
   const file = e.target.files[0];

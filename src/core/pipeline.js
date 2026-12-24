@@ -1,5 +1,13 @@
 import { NODES } from './nodes.js';
-import { declaredTensions, inputConflicts } from './contradiction.js';
+import { declaredTensions, inputConflicts, statements } from './contradiction.js';
+import { classify } from './epistemic.js';
+import { hash } from './text.js';
+
+// Statements found in the user's own input, kept apart from node output.
+export const inputClaims = question => statements(question).slice(0, 10).map((text, i) => ({
+  id: `you-${i + 1}-${hash(question)}`, node: 'you', text, reasoning: 'Taken word for word from your input; labelled by keyword heuristic.',
+  classification: classify(text), conflictsWith: []
+}));
 
 export function synthesize(outputs, question, memories = []) {
   const done = new Set(outputs.filter(o => o?.claims?.length).map(o => o.node));

@@ -19,7 +19,7 @@
     </header>
     <main>
       <section class="hero">
-        <div><p class="eyebrow">PROTOTYPE 0.3 · EXPERIMENTAL SYSTEM</p><h1>Think beyond<br><em>the singular.</em></h1><p class="hero-copy">Five independent perspectives. One transparent synthesis process. No manufactured consensus.</p></div>
+        <div><p class="eyebrow">PROTOTYPE 0.3.1 · EXPERIMENTAL SYSTEM</p><h1>Think beyond<br><em>the singular.</em></h1><p class="hero-copy">Five independent perspectives. One transparent synthesis process. No manufactured consensus.</p></div>
         <div class="hero-orbit" aria-hidden="true"><div class="orbit o1"></div><div class="orbit o2"></div><div class="orbit o3"></div><div class="core">N<span>O</span>US</div><i class="node n1"></i><i class="node n2"></i><i class="node n3"></i><i class="node n4"></i><i class="node n5"></i></div>
       </section>
       <section class="workspace">
@@ -28,6 +28,13 @@
         <div id="error" class="error" role="alert"></div>
         <div class="section-head nodes-heading"><div><p class="eyebrow">02 / INDEPENDENT INTELLIGENCE</p><h2>Five perspectives</h2></div><span class="micro">NO NODE SEES ANOTHER'S OUTPUT</span></div>
         <div id="nodes" class="node-grid"></div>
+        <section id="yours" class="yours panel hidden">
+          <p class="eyebrow">YOUR CLAIMS</p><ul id="yourClaims" class="output"></ul>
+          <textarea id="claimText" rows="2" maxlength="500" placeholder="Add a claim, evidence or objection…" aria-label="Your claim"></textarea>
+          <div class="memory-tools"><select id="claimClass" aria-label="Label"></select><select id="claimRelation" aria-label="Relation"><option value="">Standalone</option><option value="supports">Supports</option><option value="contradicts">Contradicts</option></select></div>
+          <div class="memory-tools"><select id="claimTarget" aria-label="Related claim"></select></div>
+          <div class="memory-actions"><button id="addClaim" class="text-btn">Add claim</button><button id="reportBtn" class="text-btn">Download report</button></div>
+        </section>
         <section id="synthesis" class="synthesis hidden">
           <div class="section-head"><div><p class="eyebrow">03 / SYNTHESIS ENGINE</p><h2>Convergence is not truth.</h2></div><span class="micro">CROSS-EXAMINATION</span></div>
           <div id="synthesisBody"></div>

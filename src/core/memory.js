@@ -1,7 +1,7 @@
 import { normalize, tokens, hash } from './text.js';
 import { CLASSES } from './epistemic.js';
 
-export const LIMITS = { bytes: 2 * 1024 * 1024, records: 200, question: 2000, field: 3000, claims: 30 };
+export const LIMITS = { bytes: 2 * 1024 * 1024, records: 200, question: 2000, field: 3000, claims: 60 };
 const str = (v, max = LIMITS.field) => typeof v === 'string' ? v.slice(0, max) : '';
 
 function cleanClaim(c) {
@@ -11,6 +11,7 @@ function cleanClaim(c) {
     id: str(c.id, 80), node: str(c.node, 30), text: str(c.text), reasoning: str(c.reasoning),
     classification: c.classification === 'verified' && !source ? 'assumption' : c.classification,
     ...(source && { source, original: CLASSES.includes(c.original) ? c.original : 'assumption' }),
+    ...(['supports', 'contradicts'].includes(c.relation?.type) && { relation: { type: c.relation.type, to: str(c.relation.to, 80) } }),
     conflictsWith: Array.isArray(c.conflictsWith) ? c.conflictsWith.slice(0, 10).map(x => str(x, 80)) : []
   };
 }

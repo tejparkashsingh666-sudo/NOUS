@@ -1,11 +1,32 @@
-import { isNegated, overlap } from './text.js';
+import { isNegated, overlap, tokens } from './text.js';
 import { classify } from './epistemic.js';
 
 export const statements = text => (String(text).match(/[^.!?।\n]+[.!?।]*/g) || [])
   .map(s => s.trim()).filter(s => s && !s.endsWith('?'));
 
-// Polarity heuristic: near-identical wording where exactly one side is negated.
-export const conflicts = (a, b) => overlap(a, b) >= 0.6 && isNegated(a) !== isNegated(b);
+// Antonym pairs: the second word counts as the first with its polarity flipped.
+const ANTONYMS = new Map([['unsafe','safe'],['false','true'],['decrease','increase'],['fall','rise'],['bad','good'],
+  ['impossible','possible'],['expensive','cheap'],['unhealthy','healthy'],['harmful','beneficial'],['ineffective','effective']]);
+function canonical(text) {
+  let flipped = isNegated(text);
+  const words = tokens(text).map(w => { if (!ANTONYMS.has(w)) return w; flipped = !flipped; return ANTONYMS.get(w); });
+  return { words: words.join(' '), flipped };
+}
+
+// Polarity heuristic: near-identical wording where exactly one side is reversed.
+export function conflicts(a, b) {
+  const x = canonical(a), y = canonical(b);
+  return x.flipped !== y.flipped && overlap(x.words, y.words) >= 0.6;
+}
+
+// Stored disagreements plus the challenges the user has added, and who disagrees with whom.
+export function disagreements(record) {
+  const yours = record.claims.filter(c => c.relation?.type === 'contradicts').flatMap(c => {
+    const target = record.claims.find(t => t.id === c.relation.to);
+    return target ? [{ type: 'your challenge', a: target.text, b: c.text, claimIds: [target.id, c.id], explanation: 'You marked these as conflicting. Both are kept.' }] : [];
+  });
+  return [...record.contradictions, ...yours];
+}
 
 export function declaredTensions(claims) {
   const out = [];
