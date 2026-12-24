@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080b14">
+  <meta name="description" content="NOUS — an experimental multi-perspective reasoning laboratory.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./public/nous.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./public/icon-192.png">
+  <link rel="stylesheet" href="./src/styles.css">
+  <title>NOUS — Cognitive Architecture Lab</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="NOUS home"><span class="brand-mark">N</span><span><b>NOUS</b><small>COGNITIVE ARCHITECTURE LAB</small></span></a>
+      <div class="top-actions"><span class="local-status"><i></i> LOCAL INSTANCE</span><button id="exportBtn" class="quiet-btn">Export memory</button><button id="settingsBtn" class="icon-btn" aria-label="Settings">⚙</button></div>
+    </header>
+    <main>
+      <section class="hero">
+        <div><p class="eyebrow">PROTOTYPE 0.3 · EXPERIMENTAL SYSTEM</p><h1>Think beyond<br><em>the singular.</em></h1><p class="hero-copy">Five independent perspectives. One transparent synthesis process. No manufactured consensus.</p></div>
+        <div class="hero-orbit" aria-hidden="true"><div class="orbit o1"></div><div class="orbit o2"></div><div class="orbit o3"></div><div class="core">N<span>O</span>US</div><i class="node n1"></i><i class="node n2"></i><i class="node n3"></i><i class="node n4"></i><i class="node n5"></i></div>
+      </section>
+      <section class="workspace">
+        <div class="section-head"><div><p class="eyebrow">01 / INPUT</p><h2>Initiate a thought</h2></div><span class="micro">INDEPENDENT MODE · 5 NODES</span></div>
+        <div class="prompt-wrap"><textarea id="question" rows="3" placeholder="Pose a question, hypothesis, dilemma, or problem…"></textarea><div class="prompt-foot"><span id="charCount">0 / 2,000</span><button id="thinkBtn" class="primary-btn">Run independent analysis <span>↗</span></button></div></div>
+        <div id="error" class="error" role="alert"></div>
+        <div class="section-head nodes-heading"><div><p class="eyebrow">02 / INDEPENDENT INTELLIGENCE</p><h2>Five perspectives</h2></div><span class="micro">NO NODE SEES ANOTHER'S OUTPUT</span></div>
+        <div id="nodes" class="node-grid"></div>
+        <section id="synthesis" class="synthesis hidden">
+          <div class="section-head"><div><p class="eyebrow">03 / SYNTHESIS ENGINE</p><h2>Convergence is not truth.</h2></div><span class="micro">CROSS-EXAMINATION</span></div>
+          <div id="synthesisBody"></div>
+        </section>
+      </section>
+      <section class="lower-grid">
+        <div class="panel identity-panel"><div class="panel-head"><div><p class="eyebrow">IDENTITY CORE</p><h2>Identity</h2></div><span class="pill">HYBRID</span></div><p class="micro">EVOLVING SELF-DESCRIPTION</p><p class="identity-statement" id="identityText">A system designed to examine ideas through plural reasoning, preserve epistemic humility, and revise its models when evidence warrants.</p><p class="micro">FIXED · CANNOT BE EDITED</p><div class="principles" id="foundation"></div><p class="micro">EVOLVING · EDITABLE</p><div class="principles" id="evolving"></div><button id="editIdentity" class="text-btn">Edit identity ↗</button></div>
+        <div class="panel memory-panel"><div class="panel-head"><div><p class="eyebrow">MEMORY CORE</p><h2>Local thought archive</h2></div><span class="pill" id="memoryCount">0 RECORDS</span></div><div class="memory-tools"><input id="search" type="search" placeholder="Search memories" aria-label="Search memories"><select id="sort" aria-label="Sort"><option value="relevance">Relevance</option><option value="newest">Newest</option><option value="oldest">Oldest</option></select></div><div id="memoryList" class="memory-list"><p class="empty">No thoughts archived yet. Your analyses will appear here.</p></div><div class="memory-actions"><button id="importBtn" class="text-btn">Import archive</button><button id="clearBtn" class="text-btn danger-text">Clear memory</button><input type="file" id="importFile" accept="application/json" hidden></div></div>
+      </section>
+      <footer><span>NOUS PROTOTYPE 0.3</span><span>SIMULATED NODES · LOCAL-ONLY STORAGE · NOT A CONSCIOUSNESS CLAIM</span></footer>
+    </main>
+  </div>
+  <dialog id="settingsDialog" class="dialog"><form method="dialog"><div class="panel-head"><div><p class="eyebrow">CONFIGURATION</p><h2>Identity parameters</h2></div><button class="icon-btn" aria-label="Close">×</button></div><label class="field-label" for="identityInput">Self-description</label><textarea id="identityInput" rows="4"></textarea><label class="field-label" for="principlesInput">Working principles (one per line)</label><textarea id="principlesInput" rows="5"></textarea><label class="field-label" for="knowledgeInput">Accumulated notes (one per line)</label><textarea id="knowledgeInput" rows="4"></textarea><div class="dialog-actions"><button value="cancel" class="quiet-btn">Cancel</button><button id="saveIdentity" value="default" class="primary-btn">Save locally</button></div></form></dialog>
+  <script type="module" src="./src/app.js"></script>
+</body></html>
