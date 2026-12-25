@@ -25,7 +25,11 @@ export function disagreements(record) {
     const target = record.claims.find(t => t.id === c.relation.to);
     return target ? [{ type: 'your challenge', a: target.text, b: c.text, claimIds: [target.id, c.id], explanation: 'You marked these as conflicting. Both are kept.' }] : [];
   });
-  return [...record.contradictions, ...yours];
+  const nodes = record.claims.filter(c => c.node !== 'you');
+  const between = nodes.flatMap((a, i) => nodes.slice(i + 1)
+    .filter(b => a.node !== b.node && (a.pasted || b.pasted) && conflicts(a.text, b.text))
+    .map(b => ({ type: 'possible conflict', a: a.text, b: b.text, claimIds: [a.id, b.id], explanation: 'Similar wording with opposite meaning between roles. Heuristic only.' })));
+  return [...record.contradictions, ...between, ...yours];
 }
 
 export function declaredTensions(claims) {

@@ -1,6 +1,7 @@
 import { NODES } from './core/nodes.js';
 import { deliberate, inputClaims } from './core/pipeline.js';
 import { disagreements } from './core/contradiction.js';
+import { prompt as rolePrompt, parse, applyAnswer } from './core/external.js';
 import { report } from './core/report.js';
 import { normalize } from './core/text.js';
 import { CLASSES, LABELS } from './core/epistemic.js';
@@ -28,7 +29,7 @@ function claimHtml(c, record) {
   const ids = [...new Set([...c.conflictsWith, ...against])];
   const target = c.relation && all.find(t => t.id === c.relation.to);
   return `<li><b>${esc(c.text)}</b><span class="tag ${esc(c.classification)}">${LABELS[c.classification]}</span>
-<details><summary>Provenance</summary><p>Origin: ${esc(nameOf(c.node))}${c.node === 'you' ? '' : ' (simulated)'}<br>Reasoning: ${esc(c.reasoning)}<br>
+<details><summary>Provenance</summary><p>Origin: ${esc(nameOf(c.node))}${c.node === 'you' ? '' : c.pasted ? ' role (pasted by you, author unverified)' : ' (simulated)'}<br>Reasoning: ${esc(c.reasoning)}<br>
 Disagrees with: ${esc(ids.map(id => { const o = all.find(x => x.id === id); return o ? `${nameOf(o.node)}: ${o.text}` : id; }).join('; ') || 'none detected')}
 ${target ? `<br>You say it ${esc(c.relation.type)}: ${esc(target.text)}` : ''}${c.source ? `<br>Your source (not checked by NOUS): ${esc(c.source)}` : ''}</p>
 <button class="text-btn" data-verify="${esc(c.id)}">${c.source ? 'Remove verified mark' : 'Mark verified with a source'}</button>
@@ -47,15 +48,16 @@ function show(record) {
   $('synthesis').classList.toggle('hidden', !record);
   $('nodes').innerHTML = NODES.map((n, i) => {
     const claims = record?.claims.filter(c => c.node === n.id) || [];
-    return claims.length ? card(n, i, `<div class="output"><ul>${claims.map(c => claimHtml(c, record)).join('')}</ul></div>`, 'SIMULATED OUTPUT') : card(n, i);
+    return claims.length ? card(n, i, `<div class="output"><ul>${claims.map(c => claimHtml(c, record)).join('')}</ul></div>`, claims[0].pasted ? 'PASTED BY YOU' : 'SIMULATED OUTPUT') : card(n, i);
   }).join('');
   renderYours(record);
+  $('external').classList.toggle('hidden', !record);
   if (!record) return;
   const list = items => items.map(x => `<li>${x}</li>`).join('') || '<li>None detected. This does not mean none exist.</li>';
   $('synthesisBody').innerHTML = `<div class="synthesis-box"><p class="synthesis-summary">${esc(record.question)}</p>
 <div class="synthesis-columns"><section><h4>OPEN DISAGREEMENTS</h4><ul>${list(disagreements(record).map(c => `<b>${esc(c.type)}</b><br>A: ${esc(c.a)}<br>B: ${esc(c.b)}<br><small>${esc(c.explanation)}</small>`))}</ul></section>
 <section><h4>UNKNOWNS</h4><ul>${list(record.claims.filter(c => c.classification === 'unknown').map(c => esc(c.text)))}</ul></section></div>
-<p class="caveat">Simulated perspectives are not independent authorities. Labels and conflict checks are heuristics, not verification.${record.claims.length ? '' : ' This 0.2 record has no provenance; run the question again.'}</p></div>`;
+<p class="caveat">Neither simulated nor pasted perspectives are independent authorities. Labels and conflict checks are heuristics, not verification.${record.claims.length ? '' : ' This 0.2 record has no provenance; run the question again.'}</p></div>`;
 }
 
 function renderMemory() {
@@ -139,6 +141,25 @@ const download = (name, text, type) => {
   const url = URL.createObjectURL(new Blob([text], { type }));
   Object.assign(document.createElement('a'), { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+$('roleSelect').innerHTML = NODES.map(n => `<option value="${n.id}">${esc(`${n.name}: ${n.role}`)}</option>`).join('');
+$('copyPrompt').onclick = async () => {
+  const record = current();
+  if (!record) return;
+  const text = rolePrompt(NODES.find(n => n.id === $('roleSelect').value), record.question);
+  try { await navigator.clipboard.writeText(text); say(''); $('copyPrompt').textContent = 'Copied ✓'; setTimeout(() => { $('copyPrompt').textContent = 'Copy prompt'; }, 1500); }
+  catch { $('answerText').value = text; say('Copy the prompt from the box, then clear it before pasting the answer.'); }
+};
+$('useAnswer').onclick = () => {
+  const record = current(), node = $('roleSelect').value;
+  if (!record) return;
+  const claims = parse(node, $('answerText').value);
+  if (!claims.length) return say('Paste an answer with at least one claim.');
+  const next = applyAnswer(record, node, claims);
+  if (next.claims.length > LIMITS.claims) return say('This record has reached its claim limit.');
+  state.memories = state.memories.map(m => m.id === record.id ? next : m);
+  $('answerText').value = '';
+  say(''); commit(); show(next);
 };
 $('reportBtn').onclick = () => { const r = current(); if (r) download('nous-report.md', report(r), 'text/markdown'); };
 $('exportBtn').onclick = () => download('nous-memory-archive.json', exportArchive(state), 'application/json');

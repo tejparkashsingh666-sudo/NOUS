@@ -5,6 +5,7 @@ import { NODES } from '../src/core/nodes.js';
 import { deliberate, synthesize } from '../src/core/pipeline.js';
 import { classify } from '../src/core/epistemic.js';
 import { inputClaims } from '../src/core/pipeline.js';
+import { parse, applyAnswer, prompt } from '../src/core/external.js';
 import { report } from '../src/core/report.js';
 import { conflicts, inputConflicts, disagreements } from '../src/core/contradiction.js';
 import { search, merge, cleanRecord } from '../src/core/memory.js';
@@ -88,7 +89,7 @@ test('manifest and service worker asset paths exist', () => {
   for (const icon of manifest.icons) assert.ok(existsSync(icon.src));
   const sw = readFileSync('sw.js', 'utf8');
   for (const path of sw.match(/'\.\/[\w./-]+\.\w+'/g)) assert.ok(existsSync(path.slice(1, -1)), path);
-  for (const n of ['text', 'epistemic', 'nodes', 'contradiction', 'pipeline', 'memory', 'identity', 'store', 'report']) assert.ok(sw.includes(`'${n}'`) && existsSync(`src/core/${n}.js`));
+  for (const n of ['text', 'epistemic', 'nodes', 'contradiction', 'pipeline', 'memory', 'identity', 'store', 'report', 'external']) assert.ok(sw.includes(`'${n}'`) && existsSync(`src/core/${n}.js`));
 });
 
 test('antonyms count as possible conflicts', () => {
@@ -105,4 +106,16 @@ test('input statements, user challenges and report', async () => {
   assert.match(report(record), /your challenge/);
   assert.ok(!report(record).includes('<teeth>'));
   assert.equal(disagreements({ ...record, claims: record.claims.slice(1) }).length, 0);
+});
+
+test('pasted answers replace one role and are never verified', async () => {
+  const { outputs, synthesis } = await deliberate('q');
+  const record = cleanRecord({ question: 'q', createdAt: '2026-01-01', claims: outputs.flatMap(o => o.claims), contradictions: synthesis.contradictions });
+  const claims = parse('grok', 'Here:\n1. **[Opinion]** Tea is good.\n- [verified] Water boils.');
+  assert.deepEqual(claims.map(c => c.classification), ['opinion', 'assumption']);
+  const next = cleanRecord(applyAnswer(record, 'grok', claims));
+  assert.equal(next.claims.filter(c => c.node === 'grok' && c.pasted).length, 2);
+  assert.equal(next.contradictions.length, 1);
+  assert.ok(next.claims.every(c => c.conflictsWith.every(id => next.claims.some(x => x.id === id))));
+  assert.ok(prompt(NODES[0], 'q').includes('Question: q'));
 });

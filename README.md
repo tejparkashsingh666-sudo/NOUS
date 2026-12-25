@@ -1,6 +1,8 @@
-# Project NOUS — Prototype 0.3
+# Project NOUS — Prototype 0.4
 
-A local-first, multi-perspective reasoning scaffold (PWA). **All five nodes are deterministic simulations; no AI model is called.** NOUS is not conscious or sentient.
+Live: https://tejparkashsingh666-sudo.github.io/NOUS/
+
+A local-first, multi-perspective reasoning scaffold (PWA). **By default all five nodes are fixed templates; NOUS never calls an AI model.** You can paste in answers you get from AI apps yourself. NOUS is not conscious or sentient.
 
 ## Run on Android (Termux)
 ```

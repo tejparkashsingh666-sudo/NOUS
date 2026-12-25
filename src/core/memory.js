@@ -11,6 +11,7 @@ function cleanClaim(c) {
     id: str(c.id, 80), node: str(c.node, 30), text: str(c.text), reasoning: str(c.reasoning),
     classification: c.classification === 'verified' && !source ? 'assumption' : c.classification,
     ...(source && { source, original: CLASSES.includes(c.original) ? c.original : 'assumption' }),
+    ...(c.pasted === true && { pasted: true }),
     ...(['supports', 'contradicts'].includes(c.relation?.type) && { relation: { type: c.relation.type, to: str(c.relation.to, 80) } }),
     conflictsWith: Array.isArray(c.conflictsWith) ? c.conflictsWith.slice(0, 10).map(x => str(x, 80)) : []
   };
