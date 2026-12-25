@@ -5,7 +5,7 @@ import { NODES } from '../src/core/nodes.js';
 import { deliberate, synthesize } from '../src/core/pipeline.js';
 import { classify } from '../src/core/epistemic.js';
 import { inputClaims } from '../src/core/pipeline.js';
-import { parse, applyAnswer, prompt } from '../src/core/external.js';
+import { parse, applyAnswer, prompt, crossPrompt, applyReview, label } from '../src/core/external.js';
 import { fresh, learn, predict, stats, loadAdapt } from '../src/core/adapt.js';
 import { report } from '../src/core/report.js';
 import { conflicts, inputConflicts, disagreements } from '../src/core/contradiction.js';
@@ -133,4 +133,16 @@ test('adaptation follows ratings, changes when they change, stays bounded', () =
   assert.ok(Object.values(s.weights).every(w => Math.abs(w) <= 4));
   assert.equal(learn(s, claim(699), true), s);
   assert.deepEqual(loadAdapt(mem({ 'nous.adapt': '{bad' })), fresh());
+});
+
+test('pasted contradiction check links only real claims, once', () => {
+  const record = cleanRecord({ question: 'q', createdAt: '2026-01-01', claims: parse('grok', 'Rent is cheaper here.\nBuying costs less overall.') });
+  const [a, b] = record.claims;
+  assert.ok(crossPrompt(record).includes(`${label(a)}: Rent`));
+  const reply = `- **${label(a)}** vs **${label(b)}**: different winners\n${label(b)} vs ${label(a)}: again\nczzzzz vs ${label(a)}: fake`;
+  const out = applyReview(record, reply);
+  assert.equal(out.added, 1);
+  const saved = cleanRecord(out.record);
+  assert.deepEqual(saved.claims[0].conflictsWith, [b.id]);
+  assert.equal(saved.contradictions[0].type, 'reported by pasted review');
 });

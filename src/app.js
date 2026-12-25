@@ -1,7 +1,7 @@
 import { NODES } from './core/nodes.js';
 import { deliberate, inputClaims } from './core/pipeline.js';
 import { disagreements } from './core/contradiction.js';
-import { prompt as rolePrompt, parse, applyAnswer } from './core/external.js';
+import { prompt as rolePrompt, parse, applyAnswer, crossPrompt, applyReview } from './core/external.js';
 import { ADAPT_KEY, fresh, learn, scores, stats, loadAdapt } from './core/adapt.js';
 import { report } from './core/report.js';
 import { normalize } from './core/text.js';
@@ -165,12 +165,21 @@ const download = (name, text, type) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 $('roleSelect').innerHTML = NODES.map(n => `<option value="${n.id}">${esc(`${n.name}: ${n.role}`)}</option>`).join('');
-$('copyPrompt').onclick = async () => {
+async function copy(button, text) {
+  const label = button.textContent;
+  try { await navigator.clipboard.writeText(text); say(''); button.textContent = 'Copied ✓'; setTimeout(() => { button.textContent = label; }, 1500); }
+  catch { $('answerText').value = text; say('Copy the prompt from the box, then clear it before pasting the answer.'); }
+}
+$('copyPrompt').onclick = e => { const r = current(); if (r) copy(e.target, rolePrompt(NODES.find(n => n.id === $('roleSelect').value), r.question)); };
+$('copyReview').onclick = e => { const r = current(); if (r) copy(e.target, crossPrompt(r)); };
+$('useReview').onclick = () => {
   const record = current();
   if (!record) return;
-  const text = rolePrompt(NODES.find(n => n.id === $('roleSelect').value), record.question);
-  try { await navigator.clipboard.writeText(text); say(''); $('copyPrompt').textContent = 'Copied ✓'; setTimeout(() => { $('copyPrompt').textContent = 'Copy prompt'; }, 1500); }
-  catch { $('answerText').value = text; say('Copy the prompt from the box, then clear it before pasting the answer.'); }
+  const { added, record: next } = applyReview(record, $('answerText').value);
+  if (!added) return say('No new contradicting pairs found in that reply.');
+  state.memories = state.memories.map(m => m.id === record.id ? next : m);
+  $('answerText').value = '';
+  commit(); show(next); say(`Added ${added} disagreement(s).`);
 };
 $('useAnswer').onclick = () => {
   const record = current(), node = $('roleSelect').value;
@@ -184,14 +193,21 @@ $('useAnswer').onclick = () => {
   say(''); commit(); show(next);
 };
 $('reportBtn').onclick = () => { const r = current(); if (r) download('nous-report.md', report(r), 'text/markdown'); };
-$('exportBtn').onclick = () => download('nous-memory-archive.json', exportArchive(state), 'application/json');
+$('exportBtn').onclick = () => download('nous-memory-archive.json', JSON.stringify({ ...JSON.parse(exportArchive(state)), learning: adapt }), 'application/json');
 $('importBtn').onclick = () => $('importFile').click();
 $('importFile').onchange = async e => {
   const file = e.target.files[0];
   if (!file) return;
   try {
     if (file.size > LIMITS.bytes) throw new Error('Archive exceeds 2 MB.');
-    const result = importArchive(await file.text(), state);
+    const text = await file.text();
+    const result = importArchive(text, state);
+    const { learning } = JSON.parse(text);
+    if (learning && !adapt.recent.length) {
+      adapt = loadAdapt({ getItem: () => JSON.stringify(learning) });
+      try { storage.setItem(ADAPT_KEY, JSON.stringify(adapt)); } catch { /* reported by commit below */ }
+      order.for = null; renderAdapt();
+    }
     state.memories = result.memories; commit(); renderMemory(); show(null);
     say(`Imported ${result.added} new record(s); ${result.skipped} invalid skipped.`);
   } catch (err) { say(`Import failed: ${err.message}`); }
