@@ -66,6 +66,15 @@ function show(record) {
   }).join('');
   renderYours(record);
   $('external').classList.toggle('hidden', !record);
+  if (record) {
+    const left = NODES.filter(n => !record.claims.some(c => c.node === n.id && c.pasted));
+    const done = NODES.length - left.length;
+    if (left.length) $('roleSelect').value = left[0].id;
+    $('stepText').textContent = left.length
+      ? `${done} of 5 real answers. Copy the ${left[0].name} prompt, ask any AI in a new chat, copy its reply, come back and paste.`
+      : 'All five roles have real answers.';
+    $('reviewStep').classList.toggle('hidden', done < 2);
+  }
   if (!record) return;
   const list = items => items.map(x => `<li>${x}</li>`).join('') || '<li>None detected. This does not mean none exist.</li>';
   $('synthesisBody').innerHTML = `<div class="synthesis-box"><p class="synthesis-summary">${esc(record.question)}</p>
@@ -172,7 +181,8 @@ async function copy(button, text) {
 }
 $('copyPrompt').onclick = e => { const r = current(); if (r) copy(e.target, rolePrompt(NODES.find(n => n.id === $('roleSelect').value), r.question)); };
 $('copyReview').onclick = e => { const r = current(); if (r) copy(e.target, crossPrompt(r)); };
-$('useReview').onclick = () => {
+$('useReview').onclick = async () => {
+  if (!await fromClipboard()) return;
   const record = current();
   if (!record) return;
   const { added, record: next } = applyReview(record, $('answerText').value);
@@ -181,7 +191,15 @@ $('useReview').onclick = () => {
   $('answerText').value = '';
   commit(); show(next); say(`Added ${added} disagreement(s).`);
 };
-$('useAnswer').onclick = () => {
+async function fromClipboard() {
+  if ($('answerText').value.trim()) return true;
+  try { $('answerText').value = await navigator.clipboard.readText(); } catch { /* permission refused */ }
+  if ($('answerText').value.trim()) return true;
+  say('Could not read the clipboard. Long-press the box, paste, then tap the button again.');
+  return false;
+}
+$('useAnswer').onclick = async () => {
+  if (!await fromClipboard()) return;
   const record = current(), node = $('roleSelect').value;
   if (!record) return;
   const claims = parse(node, $('answerText').value);

@@ -1,4 +1,4 @@
-# Project NOUS — Prototype 0.6
+# Project NOUS — Prototype 0.7
 
 Live: https://tejparkashsingh666-sudo.github.io/NOUS/
 

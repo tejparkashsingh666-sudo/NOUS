@@ -19,7 +19,7 @@
     </header>
     <main>
       <section class="hero">
-        <div><p class="eyebrow">PROTOTYPE 0.6 · EXPERIMENTAL SYSTEM</p><h1>Think beyond<br><em>the singular.</em></h1><p class="hero-copy">Five independent perspectives. One transparent synthesis process. No manufactured consensus.</p></div>
+        <div><p class="eyebrow">PROTOTYPE 0.7 · EXPERIMENTAL SYSTEM</p><h1>Think beyond<br><em>the singular.</em></h1><p class="hero-copy">Five independent perspectives. One transparent synthesis process. No manufactured consensus.</p></div>
         <div class="hero-orbit" aria-hidden="true"><div class="orbit o1"></div><div class="orbit o2"></div><div class="orbit o3"></div><div class="core">N<span>O</span>US</div><i class="node n1"></i><i class="node n2"></i><i class="node n3"></i><i class="node n4"></i><i class="node n5"></i></div>
       </section>
       <section class="workspace">
@@ -27,24 +27,23 @@
         <div class="prompt-wrap"><textarea id="question" rows="3" placeholder="Pose a question, hypothesis, dilemma, or problem…"></textarea><div class="prompt-foot"><span id="charCount">0 / 2,000</span><button id="thinkBtn" class="primary-btn">Run independent analysis <span>↗</span></button></div></div>
         <div id="error" class="error" role="alert"></div>
         <div class="section-head nodes-heading"><div><p class="eyebrow">02 / INDEPENDENT INTELLIGENCE</p><h2>Five perspectives</h2></div><span class="micro">NO NODE SEES ANOTHER'S OUTPUT</span></div>
+        <section id="external" class="yours panel hidden">
+          <p class="eyebrow">NEXT STEP</p><p id="stepText"></p>
+          <div class="memory-tools"><select id="roleSelect" aria-label="Role"></select></div>
+          <div class="memory-actions"><button id="copyPrompt" class="text-btn">1. Copy prompt</button><button id="useAnswer" class="text-btn">2. Paste answer</button></div>
+          <textarea id="answerText" rows="3" placeholder="Or paste here by hand, then tap Paste answer" aria-label="Pasted answer"></textarea>
+          <div id="reviewStep" class="hidden"><p class="micro">You have two or more answers. Now find where they clash: copy, ask any AI, then paste.</p>
+          <div class="memory-actions"><button id="copyReview" class="text-btn">Copy contradiction check</button><button id="useReview" class="text-btn">Paste check</button></div></div>
+        </section>
         <p class="micro"><span id="adaptStats"></span> <button id="resetAdapt" class="text-btn">Reset learning</button></p>
         <div id="nodes" class="node-grid"></div>
-        <section id="external" class="yours panel hidden">
-          <p class="eyebrow">USE REAL AI ANSWERS (OPTIONAL)</p>
-          <p class="micro">Copy a role prompt, ask that AI in its own app, paste the reply here. Your question leaves this device only when you send it there.</p>
-          <div class="memory-tools"><select id="roleSelect" aria-label="Role"></select></div>
-          <textarea id="answerText" rows="4" placeholder="Paste the answer…" aria-label="Pasted answer"></textarea>
-          <div class="memory-actions"><button id="copyPrompt" class="text-btn">Copy prompt</button><button id="useAnswer" class="text-btn">Use pasted answer</button></div>
-          <p class="micro">After the answers are in: ask any AI which claims clash, then paste its reply in the same box.</p>
-          <div class="memory-actions"><button id="copyReview" class="text-btn">Copy contradiction check</button><button id="useReview" class="text-btn">Use pasted check</button></div>
-        </section>
         <section id="yours" class="yours panel hidden">
-          <p class="eyebrow">YOUR CLAIMS</p><ul id="yourClaims" class="output"></ul>
+          <details><summary>Add your own view or download a report</summary><ul id="yourClaims" class="output"></ul>
           <textarea id="claimText" rows="2" maxlength="500" placeholder="Add a claim, evidence or objection…" aria-label="Your claim"></textarea>
           <div class="memory-tools"><select id="claimClass" aria-label="Label"></select><select id="claimRelation" aria-label="Relation"><option value="">Standalone</option><option value="supports">Supports</option><option value="contradicts">Contradicts</option></select></div>
           <div class="memory-tools"><select id="claimTarget" aria-label="Related claim"></select></div>
           <div class="memory-actions"><button id="addClaim" class="text-btn">Add claim</button><button id="reportBtn" class="text-btn">Download report</button></div>
-        </section>
+        </details></section>
         <section id="synthesis" class="synthesis hidden">
           <div class="section-head"><div><p class="eyebrow">03 / SYNTHESIS ENGINE</p><h2>Convergence is not truth.</h2></div><span class="micro">CROSS-EXAMINATION</span></div>
           <div id="synthesisBody"></div>

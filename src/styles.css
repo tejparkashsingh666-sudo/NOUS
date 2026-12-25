@@ -18,3 +18,4 @@
 .yours select{flex:1;min-width:0;width:100%}.yours ul{padding-left:16px}.yours details button{margin-right:12px}
 .rate{margin-right:12px}.rate[aria-pressed=true]{font-weight:700;text-decoration:underline}
 button,select,input[type=search],summary{min-height:44px}summary{line-height:44px}.memory-item button{min-width:44px}
+#stepText{margin:4px 0}
