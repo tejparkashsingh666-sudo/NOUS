@@ -2,6 +2,7 @@ import { NODES } from './core/nodes.js';
 import { deliberate, inputClaims } from './core/pipeline.js';
 import { disagreements } from './core/contradiction.js';
 import { prompt as rolePrompt, parse, applyAnswer } from './core/external.js';
+import { ADAPT_KEY, fresh, learn, scores, stats, loadAdapt } from './core/adapt.js';
 import { report } from './core/report.js';
 import { normalize } from './core/text.js';
 import { CLASSES, LABELS } from './core/epistemic.js';
@@ -15,6 +16,14 @@ let storage;
 try { storage = window.localStorage; } catch { storage = { getItem() { throw new Error(); }, setItem() { throw new Error(); } }; }
 let state = load(storage);
 let openId = null;
+let adapt = loadAdapt(storage);
+let order = { for: null, score: {} };
+function renderAdapt() {
+  const s = stats(adapt), pct = x => `${Math.round(x * 100)}%`;
+  $('adaptStats').textContent = s.n
+    ? `Last ${s.n} ratings: NOUS guessed ${pct(s.accuracy)} correctly. Always guessing your commonest answer would score ${pct(s.baseline)}.`
+    : 'No ratings yet. Rate claims and NOUS will reorder what it shows you.';
+}
 
 const say = msg => { $('error').textContent = msg; };
 const commit = () => { const err = save(storage, state); if (err) say(err); };
@@ -29,6 +38,7 @@ function claimHtml(c, record) {
   const ids = [...new Set([...c.conflictsWith, ...against])];
   const target = c.relation && all.find(t => t.id === c.relation.to);
   return `<li><b>${esc(c.text)}</b><span class="tag ${esc(c.classification)}">${LABELS[c.classification]}</span>
+${c.node === 'you' ? '' : `<div>${[true, false].map(v => `<button class="text-btn rate" data-rate="${esc(c.id)}" data-useful="${v}" ${Object.hasOwn(adapt.rated, c.id) ? 'disabled' : ''} aria-pressed="${adapt.rated[c.id] === v}">${v ? 'Useful' : 'Not useful'}</button>`).join('')}</div>`}
 <details><summary>Provenance</summary><p>Origin: ${esc(nameOf(c.node))}${c.node === 'you' ? '' : c.pasted ? ' role (pasted by you, author unverified)' : ' (simulated)'}<br>Reasoning: ${esc(c.reasoning)}<br>
 Disagrees with: ${esc(ids.map(id => { const o = all.find(x => x.id === id); return o ? `${nameOf(o.node)}: ${o.text}` : id; }).join('; ') || 'none detected')}
 ${target ? `<br>You say it ${esc(c.relation.type)}: ${esc(target.text)}` : ''}${c.source ? `<br>Your source (not checked by NOUS): ${esc(c.source)}` : ''}</p>
@@ -46,8 +56,12 @@ function renderYours(record) {
 function show(record) {
   openId = record?.id ?? null;
   $('synthesis').classList.toggle('hidden', !record);
-  $('nodes').innerHTML = NODES.map((n, i) => {
-    const claims = record?.claims.filter(c => c.node === n.id) || [];
+  if (order.for !== openId) order = { for: openId, score: record ? scores(adapt, record.claims) : {} };
+  const score = c => order.score[c.id] ?? 0;
+  const best = n => Math.max(0, ...(record?.claims.filter(c => c.node === n.id).map(score) || []));
+  $('nodes').innerHTML = [...NODES].sort((a, b) => best(b) - best(a)).map(n => {
+    const i = NODES.indexOf(n);
+    const claims = (record?.claims.filter(c => c.node === n.id) || []).sort((a, b) => score(b) - score(a));
     return claims.length ? card(n, i, `<div class="output"><ul>${claims.map(c => claimHtml(c, record)).join('')}</ul></div>`, claims[0].pasted ? 'PASTED BY YOU' : 'SIMULATED OUTPUT') : card(n, i);
   }).join('');
   renderYours(record);
@@ -107,9 +121,17 @@ $('memoryList').onclick = e => {
 };
 const current = () => state.memories.find(m => m.id === openId);
 function onClaim(e) {
-  const button = e.target.closest('[data-verify], [data-remove]');
+  const button = e.target.closest('[data-verify], [data-remove], [data-rate]');
   const record = current();
   if (!button || !record) return;
+  if (button.dataset.rate) {
+    const claim = record.claims.find(c => c.id === button.dataset.rate);
+    if (!claim) return;
+    adapt = learn(adapt, claim, button.dataset.useful === 'true');
+    try { storage.setItem(ADAPT_KEY, JSON.stringify(adapt)); } catch { say('Could not save what was learned.'); }
+    renderAdapt();
+    return show(record);
+  }
   if (button.dataset.remove) {
     if (!confirm('Remove this claim?')) return;
     record.claims = record.claims.filter(c => c.id !== button.dataset.remove);
@@ -191,6 +213,13 @@ $('saveIdentity').onclick = () => {
     principles: $('principlesInput').value.split('\n'), knowledge: $('knowledgeInput').value.split('\n') });
   commit(); renderIdentity();
 };
+$('resetAdapt').onclick = () => {
+  if (!confirm('Forget everything learned from your ratings?')) return;
+  adapt = fresh(); order.for = null;
+  try { storage.setItem(ADAPT_KEY, JSON.stringify(adapt)); } catch { say('Could not save.'); }
+  renderAdapt(); show(current() || null);
+};
+renderAdapt();
 renderIdentity(); renderMemory(); show(null);
 if (state.warning) say(state.warning);
 if ('serviceWorker' in navigator && location.protocol !== 'file:')

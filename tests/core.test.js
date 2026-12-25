@@ -6,6 +6,7 @@ import { deliberate, synthesize } from '../src/core/pipeline.js';
 import { classify } from '../src/core/epistemic.js';
 import { inputClaims } from '../src/core/pipeline.js';
 import { parse, applyAnswer, prompt } from '../src/core/external.js';
+import { fresh, learn, predict, stats, loadAdapt } from '../src/core/adapt.js';
 import { report } from '../src/core/report.js';
 import { conflicts, inputConflicts, disagreements } from '../src/core/contradiction.js';
 import { search, merge, cleanRecord } from '../src/core/memory.js';
@@ -89,7 +90,7 @@ test('manifest and service worker asset paths exist', () => {
   for (const icon of manifest.icons) assert.ok(existsSync(icon.src));
   const sw = readFileSync('sw.js', 'utf8');
   for (const path of sw.match(/'\.\/[\w./-]+\.\w+'/g)) assert.ok(existsSync(path.slice(1, -1)), path);
-  for (const n of ['text', 'epistemic', 'nodes', 'contradiction', 'pipeline', 'memory', 'identity', 'store', 'report', 'external']) assert.ok(sw.includes(`'${n}'`) && existsSync(`src/core/${n}.js`));
+  for (const n of ['text', 'epistemic', 'nodes', 'contradiction', 'pipeline', 'memory', 'identity', 'store', 'report', 'external', 'adapt']) assert.ok(sw.includes(`'${n}'`) && existsSync(`src/core/${n}.js`));
 });
 
 test('antonyms count as possible conflicts', () => {
@@ -118,4 +119,18 @@ test('pasted answers replace one role and are never verified', async () => {
   assert.equal(next.contradictions.length, 1);
   assert.ok(next.claims.every(c => c.conflictsWith.every(id => next.claims.some(x => x.id === id))));
   assert.ok(prompt(NODES[0], 'q').includes('Question: q'));
+});
+
+test('adaptation follows ratings, changes when they change, stays bounded', () => {
+  const claim = i => ({ id: `c${i}`, node: 'grok', classification: 'opinion', text: 'tea helps' });
+  let s = fresh();
+  for (let i = 0; i < 20; i++) s = learn(s, claim(i), true);
+  assert.ok(predict(s, claim(0)) > 0.7);
+  for (let i = 20; i < 700; i++) s = learn(s, claim(i), false);
+  assert.ok(predict(s, claim(0)) < 0.3);
+  assert.equal(stats(s).n, 50);
+  assert.equal(Object.keys(s.rated).length, 500);
+  assert.ok(Object.values(s.weights).every(w => Math.abs(w) <= 4));
+  assert.equal(learn(s, claim(699), true), s);
+  assert.deepEqual(loadAdapt(mem({ 'nous.adapt': '{bad' })), fresh());
 });

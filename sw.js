@@ -1,7 +1,7 @@
 // Bump VERSION whenever any asset changes.
-const VERSION = 'nous-shell-v0.4.0';
+const VERSION = 'nous-shell-v0.5.0';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './src/styles.css', './src/app.js',
-  ...['text', 'epistemic', 'nodes', 'contradiction', 'pipeline', 'memory', 'identity', 'store', 'report', 'external'].map(n => `./src/core/${n}.js`),
+  ...['text', 'epistemic', 'nodes', 'contradiction', 'pipeline', 'memory', 'identity', 'store', 'report', 'external', 'adapt'].map(n => `./src/core/${n}.js`),
   './public/nous.svg', './public/icon-192.png', './public/icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(

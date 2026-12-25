@@ -16,3 +16,4 @@
 .memory-item .open{flex:1;min-width:0;width:auto;float:none}
 .yours{margin-top:14px}.yours{overflow-wrap:anywhere}.yours>textarea{width:100%;background:#080b14;color:inherit;border:1px solid #ffffff22;border-radius:8px;padding:8px;font:inherit}
 .yours select{flex:1;min-width:0;width:100%}.yours ul{padding-left:16px}.yours details button{margin-right:12px}
+.rate{margin-right:12px}.rate[aria-pressed=true]{font-weight:700;text-decoration:underline}

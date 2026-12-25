@@ -1,4 +1,4 @@
-# Project NOUS — Prototype 0.4
+# Project NOUS — Prototype 0.5
 
 Live: https://tejparkashsingh666-sudo.github.io/NOUS/
 
@@ -21,6 +21,7 @@ Open `http://localhost:8080` in Chrome, then menu → *Add to Home screen* / *In
 - Disagreements preserved; possible-conflict check across your input and past questions.
 - Memory: search, relevance/newest/oldest, delete, export, merge-import (2 MB, 200 records).
 - Your own statements are labelled; add claims that support or challenge others; download a Markdown report.
+- Rate claims as useful or not: NOUS learns to reorder them and reports how well it guesses. This is simple statistics, not awareness.
 - Fixed foundational identity, separate editable evolving layer.
 
 ## Tests
